@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Creative Portfolio</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 1. 기본 스타일 설정 */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden; /* 가로 스크롤 방지 */
+        }
+
+        /* 2. 3D 캔버스 (배경 고정) */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: -1;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
+        }
+
+        /* 3. 콘텐츠 섹션 스타일 */
+        section {
+            position: relative;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        h1 {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            line-height: 1.1;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            opacity: 0; /* GSAP으로 제어 */
+            transform: translateY(50px);
+            background: linear-gradient(45deg, #00f260, #0575e6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p {
+            font-size: clamp(1rem, 2vw, 1.5rem);
+            font-weight: 300;
+            margin-top: 20px;
+            opacity: 0;
+            transform: translateY(30px);
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        .scroll-down {
+            position: absolute;
+            bottom: 50px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-10px);}
+            60% {transform: translateY(-5px);}
+        }
+
+        /* 글래스모피즘 카드 스타일 */
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 800px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <main>
+        <section id="hero">
+            <h1>Creative<br>Dimension</h1>
+            <p>상상을 현실로 만드는 3D 웹 경험을 디자인합니다.</p>
+            <div class="scroll-down">SCROLL TO EXPLORE</div>
+        </section>
+
+        <section id="about">
+            <div class="card">
+                <h1>Immersive<br>Experience</h1>
+                <p>단순한 웹사이트가 아닙니다. <br>Three.js와 GSAP을 결합하여 사용자의 시선을 사로잡는 몰입형 공간을 창조합니다.</p>
+            </div>
+        </section>
+
+        <section id="work">
+            <h1>Infinite<br>Possibility</h1>
+            <p>기술적 한계를 넘어선 퍼포먼스와 인터랙션.<br>브랜드의 가치를 극대화하는 솔루션을 제안합니다.</p>
+        </section>
+
+        <section id="contact">
+            <h1>Let's Build<br>The Future</h1>
+            <p>준비된 인재와 함께 새로운 차원의 웹을 만들어보세요.</p>
+        </section>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        // --- 1. Three.js 기본 설정 ---
+        const scene = new THREE.Scene();
+        // 안개 효과 추가로 깊이감 생성
+        scene.fog = new THREE.FogExp2(0x050505, 0.002);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // 고해상도 대응 및 성능 최적화
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // --- 2. 3D 오브젝트 생성 (파티클 & 지오메트리) ---
+        
+        // (1) 별 입자 (Particles) 생성
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 3000;
+        const posArray = new Float32Array(particlesCount * 3);
+
+        for(let i = 0; i < particlesCount * 3; i++) {
+            // 랜덤 위치 배정 (넓은 공간에 퍼뜨리기)
+            posArray[i] = (Math.random() - 0.5) * 20; 
+        }
+
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.02,
+            color: 0x00f260, // 브랜드 컬러 매칭 (Green)
+            transparent: true,
+            opacity: 0.8,
+        });
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        // (2) 중앙 와이어프레임 오브젝트 (Icosahedron)
+        const geometry = new THREE.IcosahedronGeometry(1, 1);
+        const material = new THREE.MeshBasicMaterial({ 
+            color: 0x0575e6, // 브랜드 컬러 매칭 (Blue)
+            wireframe: true 
+        });
+        const mesh = new THREE.Mesh(geometry, material);
+        scene.add(mesh);
+
+        camera.position.z = 4;
+
+        // --- 3. 마우스 인터랙션 (Parallax 효과) ---
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetX = 0;
+        let targetY = 0;
+
+        const windowHalfX = window.innerWidth / 2;
+        const windowHalfY = window.innerHeight / 2;
+
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX - windowHalfX);
+            mouseY = (event.clientY - windowHalfY);
+        });
+
+        // 애니메이션 루프 (매 프레임 실행)
+        const clock = new THREE.Clock();
+
+        const tick = () => {
+            targetX = mouseX * 0.001;
+            targetY = mouseY * 0.001;
+
+            const elapsedTime = clock.getElapsedTime();
+
+            // 오브젝트 자체 회전
+            mesh.rotation.y += 0.005;
+            mesh.rotation.x += 0.002;
+            
+            // 파티클 전체 회전 (우주가 도는 느낌)
+            particlesMesh.rotation.y = elapsedTime * 0.05;
+
+            // 마우스에 따른 부드러운 움직임 (Lerp)
+            mesh.rotation.y += 0.5 * (targetX - mesh.rotation.y);
+            mesh.rotation.x += 0.05 * (targetY - mesh.rotation.x);
+            
+            // 카메라 무빙을 마우스와 연동
+            camera.position.x += (mouseX * 0.005 - camera.position.x) * 0.05;
+            camera.position.y += (-mouseY * 0.005 - camera.position.y) * 0.05;
+            camera.lookAt(scene.position);
+
+            renderer.render(scene, camera);
+            window.requestAnimationFrame(tick);
+        }
+        tick();
+
+        // --- 4. GSAP ScrollTrigger 연동 ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        // (1) 스크롤에 따른 3D 오브젝트 변형
+        // 스크롤을 내리면 중앙 오브젝트가 커지고 회전 속도가 빨라짐
+        gsap.to(mesh.scale, {
+            x: 3, y: 3, z: 3,
+            scrollTrigger: {
+                trigger: "body",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 1, // 스크롤과 동기화
+            }
+        });
+
+        gsap.to(mesh.rotation, {
+            z: Math.PI * 2, // 360도 회전 추가
+            scrollTrigger: {
+                trigger: "body",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 2,
+            }
+        });
+
+        // (2) 텍스트 등장 애니메이션 (Reveal Effect)
+        const sections = document.querySelectorAll('section');
+        
+        sections.forEach(section => {
+            const h1 = section.querySelector('h1');
+            const p = section.querySelector('p');
+
+            const tl = gsap.timeline({
+                scrollTrigger: {
+                    trigger: section,
+                    start: "top 70%", // 화면의 70% 지점에 왔을 때 시작
+                    end: "top 30%",
+                    toggleActions: "play none none reverse",
+                }
+            });
+
+            tl.to(h1, {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                ease: "power4.out"
+            })
+            .to(p, {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                ease: "power3.out"
+            }, "-=0.8"); // h1이 끝나기 0.8초 전에 시작 (겹침 효과)
+        });
+
+        // --- 5. 반응형 처리 ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+    </script>
+</body>
+</html>
